@@ -814,7 +814,7 @@
                         head = templateServerHeader(cache);
                         bodys[0] = templateServerZone(filter, group, vtsStatusVars.ids.filter, cache);
                         body = aHe('tbody', bodys[0]);
-                        tmp = '{}{}{}'.format(tmp, aHe('h3', group), aHe('table', '{}{}'.format(head, body)));
+                        tmp = '{}{}{}'.format(tmp, aHe('h3', eHtml(group)), aHe('table', '{}{}'.format(head, body)));
                     }
                     out = '{}{}'.format(out, aHe('div id="{}"'.format(vtsStatusVars.ids.filter),
                                                  '{}{}'.format(aHe('h2', vtsStatusVars.titles.filter), tmp)));
@@ -828,7 +828,7 @@
                         head = templateUpstreamHeader();
                         bodys[0] = templateUpstreamZone(filter, group, vtsStatusVars.ids.upstream);
                         body = aHe('tbody', bodys[0]);
-                        tmp = '{}{}{}'.format(tmp, aHe('h3', group), aHe('table', '{}{}'.format(head, body)));
+                        tmp = '{}{}{}'.format(tmp, aHe('h3', eHtml(group)), aHe('table', '{}{}'.format(head, body)));
                     }
                     out = '{}{}'.format(out, aHe('div id="{}"'.format(vtsStatusVars.ids.upstream),
                                                  '{}{}'.format(aHe('h2', vtsStatusVars.titles.upstream), tmp)));
