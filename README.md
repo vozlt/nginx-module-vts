@@ -462,6 +462,29 @@ http {
 
 If it set as above, then the control uri is like `example.org/status/control`.
 
+The module does not authenticate these requests. Wherever `vhost_traffic_status_display`
+is enabled the control uri is enabled too, and whoever can reach it can reset or
+delete the zones with a plain `GET`. Restrict the location with what nginx has for
+that, such as `allow`/`deny` or `auth_basic`. Restricting it by address does not
+stop a web page opened in a browser at an allowed address from sending the request.
+
+If you do not use the control uri, deny it:
+
+```Nginx
+location /status {
+    vhost_traffic_status_display;
+    vhost_traffic_status_display_format html;
+
+    location ~* /control$ {
+        deny all;
+    }
+}
+```
+
+Every uri of the location that ends in `/control` is a control uri, in any case,
+so `location = /status/control` is not enough. The dashboard and the other formats
+do not need it.
+
 The available request arguments are as follows:
 * **cmd**=\<`status`\|`reset`\|`delete`\>
   * status
