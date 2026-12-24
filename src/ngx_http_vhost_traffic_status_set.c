@@ -171,7 +171,7 @@ ngx_http_vhost_traffic_status_set_by_filter_init(
     r = control->r;
 
     /* parse: group */
-    p = (u_char *) ngx_strchr(uri->data, '/');
+    p = ngx_strlchr(uri->data, uri->data + uri->len, '/');
     if (p == NULL) {
         return NGX_ERROR;
     }
@@ -181,7 +181,7 @@ ngx_http_vhost_traffic_status_set_by_filter_init(
 
     /* parse: zone */
     arg_zone->data = p + 1;
-    p = (u_char *) ngx_strchr(arg_zone->data, '/');
+    p = ngx_strlchr(arg_zone->data, uri->data + uri->len, '/');
     if (p == NULL) {
         return NGX_ERROR;
     }
