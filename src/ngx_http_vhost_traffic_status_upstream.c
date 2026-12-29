@@ -26,6 +26,14 @@
  * zone would answer for the placeholder a `resolve` line leaves behind, whose
  * name is never set, and miss the peer that took its place.
  *
+ * The peer lists are read under the mutex of the slab pool of their zone, and
+ * not under peers->rwlock: nginx does not release a rwlock when the worker that
+ * holds it dies, and every worker that then picks a peer of the group waits for
+ * good. It releases the mutex. The mutex is enough to read a list. A peer is
+ * freed under it, after it is unlinked, and a new peer is linked after its name
+ * is written, with an allocation from the pool in between. The handler runs
+ * with the mutex held, so it must not allocate from that pool.
+ *
  * Which list a peer was found in is what says whether it is a backup: a name
  * resolved at run time is not written down anywhere else.
  */
@@ -41,17 +49,20 @@ ngx_http_vhost_traffic_status_upstream_peers_walk(ngx_http_request_t *r,
     ngx_http_upstream_server_t   *us, usn;
 #if (NGX_HTTP_UPSTREAM_ZONE)
     ngx_uint_t                    backup;
+    ngx_slab_pool_t              *shpool;
     ngx_http_upstream_rr_peer_t  *peer;
     ngx_http_upstream_rr_peers_t *peers;
 
     if (uscf->shm_zone != NULL) {
 
+        shpool = (ngx_slab_pool_t *) uscf->shm_zone->shm.addr;
+
+        ngx_shmtx_lock(&shpool->mutex);
+
         for (backup = 0, peers = uscf->peer.data;
              peers;
              peers = peers->next, backup = 1)
         {
-            ngx_http_upstream_rr_peers_rlock(peers);
-
             for (peer = peers->peer; peer; peer = peer->next) {
 
                 ngx_memzero(&usn, sizeof(ngx_http_upstream_server_t));
@@ -87,13 +98,13 @@ ngx_http_vhost_traffic_status_upstream_peers_walk(ngx_http_request_t *r,
                 rc = handler(r, uscf, &name, &usn, data);
 
                 if (rc != NGX_OK) {
-                    ngx_http_upstream_rr_peers_unlock(peers);
+                    ngx_shmtx_unlock(&shpool->mutex);
                     return rc;
                 }
             }
-
-            ngx_http_upstream_rr_peers_unlock(peers);
         }
+
+        ngx_shmtx_unlock(&shpool->mutex);
 
         return NGX_OK;
     }
